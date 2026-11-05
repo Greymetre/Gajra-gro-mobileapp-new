@@ -10,6 +10,7 @@ import {
   BackHandler,
   Platform,
   StyleSheet,
+  DeviceEventEmitter,
 } from 'react-native';
 import React, { useCallback, useEffect, useState } from 'react';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
@@ -30,6 +31,7 @@ import {
   requestGetBannerImages,
   requestGetSettingInfo,
   requestLogout,
+  requestNotifications,
   requestSeenWelcomeMessage,
   tokenSend
 } from '../../../services/backend_helper';
@@ -60,6 +62,7 @@ import LinearGradient from 'react-native-linear-gradient';
 import { TAB_BAR_SPACE } from '../../../navigation/CustomTabBar';
 import ShineOverlay from '../../comman/ShineOverlay';
 import MechanicCategory from '../../comman/MechanicCategory/MechanicCategory';
+import { NOTIFICATION_RECEIVED_EVENT } from '../../../utils/notificationServices';
 
 // "gajendra test shop" -> "Gajendra Test Shop"; other letters are kept, so "SK auto" stays "SK Auto"
 const capitalizeWords = (text?: string) =>
@@ -131,6 +134,7 @@ const Home = (props: any) => {
   const [isLoadingVersion, setIsLoadingVersion] = useState(false);
   const [showLoad, setShowLoad] = useState(true);
   const [modalVisibleWP, setModalVisibleWP] = useState(true);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
   const dispatch = useDispatch();
 
   // console.log('isLoadingVersion', isLoadingVersion);
@@ -321,6 +325,21 @@ const Home = (props: any) => {
     }, []),
   )
 
+  // Unread count for the bell badge: refreshed when the dashboard is shown,
+  // when a push arrives and when a notification is read.
+  const fetchUnreadNotifications = useCallback(() => {
+    requestNotifications(1, 1)
+      .then(res => {
+        if (res?.isError === false) setUnreadNotifications(res?.data?.unseenCount || 0);
+      })
+      .catch(error => console.log('Notifications count: ', error));
+  }, []);
+  useFocusEffect(fetchUnreadNotifications);
+  useEffect(() => {
+    const subscription = DeviceEventEmitter.addListener(NOTIFICATION_RECEIVED_EVENT, fetchUnreadNotifications);
+    return () => subscription.remove();
+  }, [fetchUnreadNotifications]);
+
   function handleBackButtonClick() {
     BackHandler.exitApp();
     return true;
@@ -405,6 +424,20 @@ const Home = (props: any) => {
             {t('home.title')}
           </Text>
         </View>
+        <Pressable
+          onPress={() => navigation.navigate(navigationStrings.NOTIFICATIONS as never)}
+          hitSlop={6}
+          accessibilityLabel={unreadNotifications ? `Notifications, ${unreadNotifications} unread` : 'Notifications'}
+          style={({ pressed }) => [homeStyles.menuButton, homeStyles.bellButton, pressed && { opacity: 0.6 }]}>
+          <Ionicons name="notifications-outline" size={21} color={appTheme.DARK_BOTTOMTAB} />
+          {unreadNotifications > 0 && (
+            <View style={homeStyles.bellBadge}>
+              <Text style={homeStyles.bellBadgeText}>
+                {unreadNotifications > 99 ? '99+' : unreadNotifications}
+              </Text>
+            </View>
+          )}
+        </Pressable>
         <LanguageDropdown variant="pill" />
       </View>
       <ScrollView style={{ backgroundColor: '#F7F7F7' }} showsVerticalScrollIndicator={false}>
@@ -708,6 +741,28 @@ const homeStyles = StyleSheet.create({
     backgroundColor: '#F4F4F4',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  bellButton: {
+    marginRight: 8,
+  },
+  bellBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: 4,
+    borderRadius: 9,
+    borderWidth: 1.5,
+    borderColor: 'white',
+    backgroundColor: '#E5484D',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bellBadgeText: {
+    color: 'white',
+    fontSize: 10,
+    fontWeight: '700',
   },
   brand: {
     flex: 1,

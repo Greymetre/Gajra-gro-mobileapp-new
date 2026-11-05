@@ -19,6 +19,7 @@ import Profile from '../components/bottomtabs/profile/Profile';
 import Damage from '../components/coupon_scan/Damange';
 import CatalogueWebView from '../components/auth/CatalogueWebView';
 import UpdateLocation from '../components/UpdateLocation/UpdateLocation';
+import Notifications from '../components/Notifications/Notifications';
 export default function (Stack: any) {
   return (
     <>
@@ -116,6 +117,11 @@ export default function (Stack: any) {
         name="Profile"
         options={{headerShown: false}}
         component={Profile}
+      />
+      <Stack.Screen
+        name={navigationStrings.NOTIFICATIONS}
+        options={{headerShown: false}}
+        component={Notifications}
       />
     </>
   );

@@ -1,5 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import messaging from '@react-native-firebase/messaging';
+import { DeviceEventEmitter } from 'react-native';
+import { openFromNotification } from './notificationNavigation';
+
+// Emitted when a push arrives or a notification is read, so the dashboard bell badge
+// and the Notifications screen refresh.
+export const NOTIFICATION_RECEIVED_EVENT = 'gro:notification-received';
+export const emitNotificationReceived = () => DeviceEventEmitter.emit(NOTIFICATION_RECEIVED_EVENT);
 
 export async function requestUserPermission() {
     const authStatus = await messaging().requestPermission();
@@ -39,31 +46,26 @@ const getToken = async () => {
 
 }
 
-export const notificationListener = async (navigation: any) => {
-    messaging().onNotificationOpenedApp(remoteMessage => {
+// Registers the "notification tapped" listeners once (from App.tsx). Taps that arrive before
+// the logged-in screens exist are queued and opened after login / splash (see notificationNavigation).
+export const notificationListener = () => {
+    const unsubscribe = messaging().onNotificationOpenedApp(remoteMessage => {
         console.log('Notification caused app to open from background state:', remoteMessage?.notification);
         if (remoteMessage) {
-            console.log(
-                'Notification caused app to open from background state:',
-                remoteMessage?.notification,
-            );
-            navigation.navigate(remoteMessage?.data?.customKey)
+            openFromNotification(remoteMessage.data);
         }
     });
-
-
 
     messaging()
         .getInitialNotification()
         .then(remoteMessage => {
             if (remoteMessage) {
-                console.log(
-                    'Notification caused app to open from quit state:',
-                    remoteMessage.notification,
-                );
-                navigation.navigate(remoteMessage?.data?.customKey)
+                console.log('Notification caused app to open from quit state:', remoteMessage.notification);
+                openFromNotification(remoteMessage.data);
             }
         });
+
+    return unsubscribe;
 }
 export const notificationListenerdummy = async () => {
     messaging().onNotificationOpenedApp(remoteMessage => {

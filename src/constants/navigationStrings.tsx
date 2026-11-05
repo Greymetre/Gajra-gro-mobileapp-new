@@ -32,6 +32,7 @@ const navigationStrings = {
   REDEEMHISTORY: 'Redeem History',
   REDEMPTIONDETAIL: 'RedemptionDetail',
   Payout: 'PayoutRequest',
+  NOTIFICATIONS: 'Notifications',
 };
 
 export default navigationStrings;

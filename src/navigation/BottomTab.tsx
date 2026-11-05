@@ -12,14 +12,15 @@ import {useTranslation} from 'react-i18next';
 import { useEffect, useState } from 'react';
 import messaging from '@react-native-firebase/messaging';
 import { useNavigation } from '@react-navigation/native';
-import { notificationListener } from '../utils/notificationServices';
+import { flushPendingNotification } from '../utils/notificationNavigation';
 
 const Tab = createBottomTabNavigator();
 const BottomTab = () => {
   const navigation = useNavigation();
   const [initialRoute, setInitialRoute] = useState('Home');
   useEffect(() => {
-    notificationListener(navigation)
+    // Logged-in screens are mounted now: open a notification tapped during splash / login.
+    flushPendingNotification()
   }, [])
   
   

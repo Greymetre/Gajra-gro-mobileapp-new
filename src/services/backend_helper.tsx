@@ -167,3 +167,14 @@ export const requestFilterRedemption = async (data: any) => {
       return resData
     })
 };
+
+/*========== Notifications ===============*/
+// read: true = read only, false = unread only, undefined = all.
+// Response data: { docs, totalDocs, unseenCount, page, limit, totalPages }
+export const requestNotifications = (page = 1, limit = 20, read?: boolean) =>
+  get(url.NOTIFICATIONS, {
+    params: { page, limit, ...(typeof read === 'boolean' ? { read: read ? 1 : 0 } : {}) },
+  });
+export const requestMarkNotificationSeen = (id: string) =>
+  post(`${url.NOTIFICATIONS}/${id}/seen`, {});
+export const requestMarkAllNotificationsSeen = () => post(url.NOTIFICATIONS_SEEN_ALL, {});

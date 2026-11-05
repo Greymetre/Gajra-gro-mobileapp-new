@@ -21,11 +21,11 @@ import Splash from './src/components/splash/Splash';
 import './src/translations';
 import moment from 'moment';
 import { notificationListener, notificationListenerdummy, requestUserPermission } from './src/utils/notificationServices';
+import { flushPendingNotification, navigationRef } from './src/utils/notificationNavigation';
 import { ForegroundHandler } from './src/utils/ForegroundHandler';
 import { PermissionsAndroid } from 'react-native';
 import messaging from '@react-native-firebase/messaging';
 import { NavigationContainer } from '@react-navigation/native';
-import { PushNotification } from 'react-native-push-notification';
 import { Router } from './src/navigation/Router';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 // Android-only API; on iOS it just logs a warning.
@@ -33,7 +33,6 @@ if (Platform.OS === 'android') {
   PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
 }
 const App = () => {
-  const navigationRef = React.useRef(null)
   // const isDarkMode = useColorScheme() === 'dark';
   const [Loading, setLoading] = useState(true);
   useEffect(() => {
@@ -52,16 +51,9 @@ const App = () => {
   }, []);
 
   useEffect(() => {
-    // Configure the notification handler when the app is in the foreground
-    PushNotification?.configure({
-      onNotification: function (notification) {
-        // Handle the notification data here, if needed
-        // const navigation = useNavigation();
-        console.log(notification, "odododfkasjdfjhhsadfkjasfddsfsh")
-        // navigation.navigate(notification.data.screen); // Navigate to the specified screen
-      },
-      requestPermissions: Platform.OS === 'ios',
-    });
+    // Push tapped while the app was in the background or closed.
+    const unsubscribe = notificationListener();
+    return unsubscribe;
   }, []);
 
   // const backgroundStyle = {
@@ -77,10 +69,10 @@ const App = () => {
         {/* <StatusBar barStyle={'dark-content'}
           backgroundColor={'transparent'} /> */}
         <PersistGate loading={null} persistor={persistor}>
-          <NavigationContainer ref={navigationRef}>
+          <NavigationContainer ref={navigationRef} onReady={flushPendingNotification}>
             {
               Loading == false && (
-                <ForegroundHandler navigation={navigationRef.current} />
+                <ForegroundHandler />
               )
             }
             {Loading === true ? <Splash /> : <Router />}

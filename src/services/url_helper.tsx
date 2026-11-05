@@ -76,3 +76,7 @@ export const REDEMPTION_HISTORY_FILTER = '/loyalty/redemption';
 export const DAMAGE_COUPON_HISTORY = '/loyalty/transactions/invalidCoupon';
 // ex
 // export const GET_DIST_INFO = '/loyalty/';
+
+// Notifications (news sent from CRM News Management)
+export const NOTIFICATIONS = '/loyalty/notification';
+export const NOTIFICATIONS_SEEN_ALL = '/loyalty/notification/seen';
