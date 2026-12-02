@@ -128,7 +128,8 @@ const Home = (props: any) => {
   const [bannerImageData, setBannerImageData] = useState([]);
   const [welcomePoints, setWelcomePoints] = useState(0);
   const [displayWelcomePoints, setDisplayWelcomePoints] = useState(false);
-  const [thresholdPoint, setThresholdPoint] = useState(0);
+  // Welcome points unlock once the customer's own earned points reach the target (sent by the backend)
+  const [welcomeLock, setWelcomeLock] = useState({ locked: 0, toUnlock: 0, earned: 0 });
   const [isLoadingDB, setIsLoadingDB] = useState(true);
   const [isLoadingWelcome, setIsLoadingWelcome] = useState(true);
   const [isLoadingVersion, setIsLoadingVersion] = useState(false);
@@ -261,7 +262,6 @@ const Home = (props: any) => {
               !!requiredVersion &&
               !isSameVersion(installedVersion, requiredVersion),
           );
-          setThresholdPoint(res?.data?.threshold);
           setIsLoadingDB(false);
         }
       })
@@ -306,6 +306,11 @@ const Home = (props: any) => {
           // setBalancePoint(1000);
           // setRdeemPoint(300);
           setRdeemPoint(res.data.redeempoint);
+          setWelcomeLock({
+            locked: Number(res.data.lockedWelcomePoints) || 0,
+            toUnlock: Number(res.data.pointsToUnlockWelcome) || 0,
+            earned: Number(res.data.earnedPoints) || 0,
+          });
         }
       })
       .catch(error => {
@@ -400,11 +405,12 @@ const Home = (props: any) => {
   const [activeBanner, setActiveBanner] = useState(0);
   const bannerWidth = width - 32;
 
-  // Milestone: points still needed before the first redemption unlocks.
-  const pointsToMilestone = thresholdPoint - balancePoint;
-  const showMilestone = pointsToMilestone > 0 && RdeemPoint === 0;
+  // Milestone: points still to earn before the welcome points can be redeemed (other points redeem any time).
+  const pointsToMilestone = welcomeLock.toUnlock;
+  const showMilestone = welcomeLock.locked > 0 && pointsToMilestone > 0;
+  const unlockTarget = welcomeLock.earned + welcomeLock.toUnlock;
   const milestoneProgress =
-    thresholdPoint > 0 ? Math.min(Math.max(balancePoint / thresholdPoint, 0), 1) : 0;
+    unlockTarget > 0 ? Math.min(Math.max(welcomeLock.earned / unlockTarget, 0), 1) : 0;
 
   return (
     // White behind the status bar so it blends with the header; the page itself is grey.
@@ -537,9 +543,9 @@ const Home = (props: any) => {
                 />
               </View>
               <Text style={homeStyles.milestoneText}>
-                {t('milestonetrgt1')}{' '}
+                Earn{' '}
                 <Text style={{ fontWeight: '800' }}>{pointsToMilestone}</Text>{' '}
-                {t('milestonetrgt2')}
+                more points to unlock your {welcomeLock.locked} welcome points
               </Text>
             </View>
           ) : null}

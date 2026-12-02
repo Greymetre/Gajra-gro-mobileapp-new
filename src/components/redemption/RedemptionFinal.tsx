@@ -62,7 +62,10 @@ const RedemptionFinal = (props: any) => {
 
   const [balancePoint, setBalancePoint] = useState(0);
   const [redemptionPoint, setRedemptionPoint] = useState(0);
-  const [thresholdPoint, setThresholdPoint] = useState(0);
+  // Points that can be redeemed now (balance without welcome points still locked) and the welcome lock
+  const [redeemableBalance, setRedeemableBalance] = useState(0);
+  const [lockedWelcomePoints, setLockedWelcomePoints] = useState(0);
+  const [pointsToUnlockWelcome, setPointsToUnlockWelcome] = useState(0);
   const [isLoadingPoints, setIsLoadingPoints] = useState(true);
   const [modalVisible, setModalVisible] = useState(true);
   const [compulsaryModal, setcompulsaryModal] = useState(false);
@@ -106,15 +109,18 @@ const RedemptionFinal = (props: any) => {
           //   setcompulsaryModal(true)
           // }
 
+          // KYC complete (Aadhaar + bank passbook or UPI verified) is needed to redeem, as the backend checks
+          const kycComplete = res.data.aadharVerified === true &&
+            (res.data.bankVerified === true || res.data.upiVerified === true);
           if (
-            res.data.aadharVerified === true &&
+            kycComplete &&
             res.data.isPassBookAvailable != false) {
             setDisableNEFT(false);
           } else {
             setcompulsaryModal(true)
           }
           if (
-            res.data.aadharVerified === true &&
+            kycComplete &&
             res.data.isUpiAvailable != false) {
             setDisableUPI(false);
           } else {
@@ -190,18 +196,12 @@ const RedemptionFinal = (props: any) => {
           setBalancePoint(res?.data?.balance);
           // setBalancePoint(500);
           setRedemptionPoint(res?.data?.redeempoint);
+          // older backends send no redeemableBalance: the whole balance is redeemable
+          setRedeemableBalance(Number(res?.data?.redeemableBalance ?? res?.data?.balance) || 0);
+          setLockedWelcomePoints(Number(res?.data?.lockedWelcomePoints) || 0);
+          setPointsToUnlockWelcome(Number(res?.data?.pointsToUnlockWelcome) || 0);
           setIsLoadingPoints(false);
         }
-      })
-      .catch(error => {
-        console.log('Response: ', error);
-      });
-  };
-  const getThresholdPoints = async () => {
-    await getSettingAsyncStorage()
-      .then(res => {
-        const sett = JSON.parse(res);
-        setThresholdPoint(sett?.redemption?.threshold);
       })
       .catch(error => {
         console.log('Response: ', error);
@@ -211,7 +211,6 @@ const RedemptionFinal = (props: any) => {
     React.useCallback(() => {
       fetchCustomerBalancePoint();
       fetchGetAuthKycInfo();
-      getThresholdPoints();
     }, []),
   )
   useEffect(() => {
@@ -324,11 +323,12 @@ const RedemptionFinal = (props: any) => {
           </View>
         ) : null}
 
-        {thresholdPoint ? (
+        {lockedWelcomePoints > 0 && !isLoadingPoints ? (
           <View style={[rfStyles.note, rfStyles.noteInfo]}>
             <Ionicons name="information-circle" size={18} color="#2F6FED" />
             <Text style={[rfStyles.noteText, { color: '#3A4A6B' }]}>
-              Minimum {thresholdPoint} points are required for your first redemption.
+              You can redeem {redeemableBalance} points now. Your {lockedWelcomePoints} welcome points unlock after
+              you earn {pointsToUnlockWelcome} more points.
             </Text>
           </View>
         ) : null}
@@ -376,8 +376,8 @@ const RedemptionFinal = (props: any) => {
           </View>
         </Modal>
         {/* // Uncomment before the production */}
-        {redemptionPoint === 0 &&
-          Number(balancePoint) < Number(thresholdPoint) &&
+        {/* No minimum points: the popup shows only when there is nothing to redeem yet */}
+        {Number(redeemableBalance) <= 0 &&
           !isLoadingPoints ? (
           // <AlertStatic
           //   successAlert={false}
@@ -404,8 +404,11 @@ const RedemptionFinal = (props: any) => {
                     loop
                   />
                   <Text style={styles.modalText}>{`${t('lowpoints')}`}</Text>
-                  <Text style={styles.modalText}>{`${t('err1')} ${thresholdPoint - balancePoint
-                    } ${t('err2')}`}</Text>
+                  <Text style={styles.modalText}>
+                    {lockedWelcomePoints > 0
+                      ? `Earn ${pointsToUnlockWelcome} more points to unlock your ${lockedWelcomePoints} welcome points.`
+                      : 'You have no points to redeem yet.'}
+                  </Text>
                   <Pressable
                     style={[styles.button, styles.buttonClose]}
                     onPress={() => {
